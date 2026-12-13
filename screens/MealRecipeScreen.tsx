@@ -1,6 +1,8 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { ClipboardList, ShoppingBasket } from 'lucide-react-native';
-import { Image, ScrollView, View, useColorScheme } from 'react-native';
+import { ClipboardList, Heart, ShoppingBasket } from 'lucide-react-native';
+import { useContext } from 'react';
+import { Image, Pressable, ScrollView, View, useColorScheme } from 'react-native';
+import { FavoriteContext } from '@/store/context/favorite';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { RootStackParamList } from '@/App';
@@ -15,11 +17,13 @@ export default function MealRecipeScreen({ route }: Props) {
   const { right, bottom, left } = useSafeAreaInsets();
   const iconColor = THEME[useColorScheme() === 'dark' ? 'dark' : 'light'].primary;
   const meal = MEALS.find(({ id }) => id === route.params?.mealId);
+  const { ids, addFavorite, removeFavorite } = useContext(FavoriteContext);
 
   if (!meal) {
     return <Text className="p-4 text-muted-foreground">Recipe not found.</Text>;
   }
 
+  const saved = ids.includes(meal.id);
   return (
     <ScrollView
       automaticallyAdjustContentInsets={false}
@@ -27,12 +31,22 @@ export default function MealRecipeScreen({ route }: Props) {
       style={{ marginRight: right, marginLeft: left }}
       contentContainerClassName="mx-auto w-full max-w-3xl gap-5 px-4 pt-4 sm:px-6"
       contentContainerStyle={{ paddingBottom: bottom + 24 }}>
-      <Image
-        accessible={false}
-        className="aspect-video w-full rounded-2xl bg-muted"
-        resizeMode="cover"
-        source={{ uri: meal.imageUrl }}
-      />
+      <View>
+        <Image
+          accessible={false}
+          className="aspect-video w-full rounded-2xl bg-muted"
+          resizeMode="cover"
+          source={{ uri: meal.imageUrl }}
+        />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={saved ? 'Remove from favorites' : 'Add to favorites'}
+          accessibilityState={{ selected: saved }}
+          onPress={() => saved ? removeFavorite(meal.id) : addFavorite(meal.id)}
+          className="absolute right-3 top-3 h-12 w-12 items-center justify-center rounded-full bg-background active:bg-muted">
+          <Heart size={24} color="#e11d48" fill={saved ? '#e11d48' : 'none'} aria-hidden />
+        </Pressable>
+      </View>
       <MealMetadata meal={meal} showId />
       <View className="gap-2.5 rounded-2xl bg-muted p-4">
         <View className="flex-row items-center gap-2">

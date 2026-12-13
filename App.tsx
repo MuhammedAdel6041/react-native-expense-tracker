@@ -10,7 +10,7 @@ import { DrawerActions, NavigationContainer, type NavigatorScreenParams } from '
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { PortalHost } from '@rn-primitives/portal';
 import { StatusBar } from 'expo-status-bar';
-import { LayoutGrid, Menu, Utensils } from 'lucide-react-native';
+import { Heart, LayoutGrid, Menu, Utensils } from 'lucide-react-native';
 import { Pressable, View, useColorScheme } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -22,9 +22,11 @@ import { pressGuardRootId, useScrollPressGuard } from '@/lib/use-scroll-press-gu
 import CategoriesScreen from '@/screens/CategoriesScreen';
 import MealRecipeScreen from '@/screens/MealRecipeScreen';
 import MealsOverview from '@/screens/MealsOverview';
+import FavoriteContextProvider from './store/context/favorite';
 
 export type RootStackParamList = {
   Categories: undefined;
+  Favorites: undefined;
   MealsOverview: { categoryId: string };
   MealRecipe: { mealId: string };
 };
@@ -38,12 +40,8 @@ function MealDrawerContent(props: DrawerContentComponentProps) {
   const stack = props.state.routes[props.state.index].state;
   const currentScreen = stack?.routes[stack.index ?? 0];
 
-  function openCategory(categoryId?: string) {
-    const categories = { name: 'Categories' };
-    const routes = categoryId
-      ? [categories, { name: 'MealsOverview', params: { categoryId } }]
-      : [categories];
-
+  function openScreen(destination?: { name: 'Favorites' } | { name: 'MealsOverview'; params: { categoryId: string } }) {
+    const routes = [{ name: 'Categories' }, ...(destination ? [destination] : [])];
     const params: MealStackParams = { state: { index: routes.length - 1, routes } };
     props.navigation.navigate('MealStack', params);
     props.navigation.closeDrawer();
@@ -57,8 +55,17 @@ function MealDrawerContent(props: DrawerContentComponentProps) {
       <DrawerItem
         label="All categories"
         focused={currentScreen?.name === 'Categories'}
-        onPress={() => openCategory()}
+        onPress={() => openScreen()}
         icon={({ color, size }) => <LayoutGrid color={color} size={size} aria-hidden />}
+        activeTintColor={theme.primary}
+        activeBackgroundColor={theme.secondary}
+        inactiveTintColor={theme.foreground}
+      />
+      <DrawerItem
+        label="Favorites"
+        focused={currentScreen?.name === 'Favorites'}
+        onPress={() => openScreen({ name: 'Favorites' })}
+        icon={({ color, size }) => <Heart color={color} size={size} aria-hidden />}
         activeTintColor={theme.primary}
         activeBackgroundColor={theme.secondary}
         inactiveTintColor={theme.foreground}
@@ -73,7 +80,7 @@ function MealDrawerContent(props: DrawerContentComponentProps) {
             'categoryId' in currentScreen.params &&
             currentScreen.params.categoryId === id
           }
-          onPress={() => openCategory(id)}
+          onPress={() => openScreen({ name: 'MealsOverview', params: { categoryId: id } })}
           icon={({ color, size }) => <Utensils color={color} size={size} aria-hidden />}
           activeTintColor={theme.primary}
           activeBackgroundColor={theme.secondary}
@@ -117,6 +124,7 @@ function MealStack() {
           animationDuration: 150,
         })}
       />
+      <Stack.Screen name="Favorites" component={MealsOverview} />
       <Stack.Screen
         name="MealRecipe"
         component={MealRecipeScreen}
@@ -134,6 +142,7 @@ export default function App() {
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
+      <FavoriteContextProvider>
       <SafeAreaProvider>
         <View nativeID={pressGuardRootId} className="flex-1 bg-background">
           <NavigationContainer>
@@ -151,6 +160,7 @@ export default function App() {
           <PortalHost />
         </View>
       </SafeAreaProvider>
+      </FavoriteContextProvider>
     </GestureHandlerRootView>
   );
 }

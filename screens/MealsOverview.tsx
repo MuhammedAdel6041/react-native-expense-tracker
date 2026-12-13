@@ -1,5 +1,7 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { Utensils } from 'lucide-react-native';
+import { Heart, Utensils } from 'lucide-react-native';
+import { useContext } from 'react';
+import { FavoriteContext } from '@/store/context/favorite';
 import { FlatList, Image, Pressable, View, useColorScheme, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -10,7 +12,7 @@ import { Text } from '@/components/ui/text';
 import { CATEGORIES, MEALS } from '@/data/dummy-data';
 import { THEME } from '@/lib/theme';
 
-type Props = NativeStackScreenProps<RootStackParamList, 'MealsOverview'>;
+type Props = NativeStackScreenProps<RootStackParamList, 'MealsOverview' | 'Favorites'>;
 
 export default function MealsOverview({ navigation, route }: Props) {
   const { right, bottom, left } = useSafeAreaInsets();
@@ -19,7 +21,12 @@ export default function MealsOverview({ navigation, route }: Props) {
   const numColumns = width >= 768 ? 2 : 1;
   const categoryId = route.params?.categoryId;
   const category = CATEGORIES.find(({ id }) => id === categoryId);
-  const meals = category ? MEALS.filter(({ categoryIds }) => categoryIds.includes(category.id)) : [];
+  const { ids } = useContext(FavoriteContext);
+  const favorites = route.name === 'Favorites';
+  const Icon = favorites ? Heart : Utensils;
+  const meals = MEALS.filter((meal) =>
+    favorites ? ids.includes(meal.id) : category && meal.categoryIds.includes(category.id)
+  );
 
   return (
     <FlatList
@@ -33,14 +40,16 @@ export default function MealsOverview({ navigation, route }: Props) {
       style={{ marginRight: right, marginBottom: bottom, marginLeft: left }}
       ListHeaderComponent={
         <View className="mb-4 flex-row items-center gap-2 px-2">
-          <Utensils size={22} color={iconColor} accessible={false} aria-hidden />
+          <Icon size={22} color={iconColor} accessible={false} aria-hidden />
           <Text variant="h1" className="flex-1 text-left text-3xl sm:text-4xl">
-            {category?.title ?? 'Meals'}
+            {favorites ? 'Favorites' : category?.title ?? 'Meals'}
           </Text>
         </View>
       }
       ListEmptyComponent={
-        <Text className="px-2 text-muted-foreground">No meals found for this category.</Text>
+        <Text className="px-2 text-muted-foreground">
+          {favorites ? 'Tap the heart on a recipe to save it here.' : 'No meals found for this category.'}
+        </Text>
       }
       renderItem={({ item }) => (
         <View className={numColumns === 2 ? 'w-1/2 p-2' : 'w-full p-2'}>
