@@ -1,7 +1,8 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Heart, Utensils } from 'lucide-react-native';
-import { useContext } from 'react';
-import { FavoriteContext } from '@/store/context/favorite';
+// import { useContext } from 'react';
+// import { FavoriteContext } from '@/store/context/favorite';
+import { useAppSelector } from '@/store/store';
 import { FlatList, Image, Pressable, View, useColorScheme, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -21,7 +22,8 @@ export default function MealsOverview({ navigation, route }: Props) {
   const numColumns = width >= 768 ? 2 : 1;
   const categoryId = route.params?.categoryId;
   const category = CATEGORIES.find(({ id }) => id === categoryId);
-  const { ids } = useContext(FavoriteContext);
+  // const { ids } = useContext(FavoriteContext);
+  const ids = useAppSelector(state => state.favorites.ids);
   const favorites = route.name === 'Favorites';
   const Icon = favorites ? Heart : Utensils;
   const meals = MEALS.filter((meal) =>

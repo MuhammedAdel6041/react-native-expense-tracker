@@ -22,7 +22,10 @@ import { pressGuardRootId, useScrollPressGuard } from '@/lib/use-scroll-press-gu
 import CategoriesScreen from '@/screens/CategoriesScreen';
 import MealRecipeScreen from '@/screens/MealRecipeScreen';
 import MealsOverview from '@/screens/MealsOverview';
-import FavoriteContextProvider from './store/context/favorite';
+import { useEffect, useState } from 'react';
+// import FavoriteContextProvider from './store/context/favorite';
+import { Provider } from 'react-redux';
+import { createAppStore, type AppStore } from '@/store/store';
 
 export type RootStackParamList = {
   Categories: undefined;
@@ -137,12 +140,28 @@ function MealStack() {
 }
 
 export default function App() {
+  // Context API alternative to the Redux setup below:
+  // return <FavoriteContextProvider><MealApp /></FavoriteContextProvider>;
+
+  const [store, setStore] = useState<AppStore | null>(null);
+  useEffect(() => {
+    let active = true;
+    void createAppStore().then(result => {
+      if (active) setStore(result);
+    });
+    return () => { active = false; };
+  }, []);
+
+  if (!store) return null;
+  return <Provider store={store}><MealApp /></Provider>;
+}
+
+function MealApp() {
   useScrollPressGuard();
   const theme = THEME[useColorScheme() === 'dark' ? 'dark' : 'light'];
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <FavoriteContextProvider>
       <SafeAreaProvider>
         <View nativeID={pressGuardRootId} className="flex-1 bg-background">
           <NavigationContainer>
@@ -160,7 +179,6 @@ export default function App() {
           <PortalHost />
         </View>
       </SafeAreaProvider>
-      </FavoriteContextProvider>
     </GestureHandlerRootView>
   );
 }
